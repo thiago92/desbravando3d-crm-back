@@ -2,9 +2,10 @@
 
 ## Estado e escopo
 
-- Este diretório contém apenas o scaffold ASP.NET Core em `Desbravando3dCRM.Api/` (`net10.0`, controller e WeatherForecast de exemplo). Ainda não há domínio, persistência, autenticação ou contrato de API implementados.
-- Nesta etapa, analisar e documentar. Não criar projetos, entidades, endpoints, scripts SQL, migrations nem alterar o scaffold até nova solicitação do usuário.
+- A solução `Desbravando3dCRM.Api/` usa `net10.0` e contém API, Application, Domain e Infrastructure. O scaffold de WeatherForecast ainda existe. O primeiro fluxo implementado é autenticação de usuários; ainda não há entidades/endpoints dos demais negócios.
+- Domain contém `Entity<TId>`, `User`, catálogo de permissões e contratos. Infrastructure contém fábrica MariaDB, base de repositório e `UserRepository` com Dapper. Application contém bootstrap, login e gestão inicial de usuários. A API registra DI, JWT, autorização por permissão e controllers de autenticação/usuários. O esquema SQL está em `Desbravando3dCRM.Api/database/001_auth_users.sql`; ver `Desbravando3dCRM.Api/docs/authentication.md` para contrato, configuração e pendências.
 - O foco é a API do CRM. O e-commerce e sua segunda API são futuros; os produtos deverão poder ser compartilhados por ambos através do banco comum, com contratos e responsabilidades ainda a definir.
+- Preferência de trabalho confirmada pelo usuário: ao concluir e verificar cada feature do backend, integrar imediatamente a tela e o service correspondentes no frontend antes de avançar para a próxima feature. Para autenticação, seguir `Desbravando3dCRM.Api/docs/frontend-auth-integration.md`. Se o frontend estiver fora das raízes graváveis da sessão, preparar o contrato e solicitar uma sessão com essa pasta gravável; não declarar a integração concluída.
 
 ## Fontes de verdade
 
@@ -34,9 +35,11 @@
 
 ## Decisões ainda abertas
 
-- Escolher SGBD, estratégia de migrações e versionamento das views; definir volumes, filtros e metas de desempenho antes de otimizar.
+- O SGBD escolhido é MariaDB. A conexão do banco de teste, inclusive a senha temporária autorizada pelo usuário, está em `Desbravando3dCRM.Api/Desbravando3dCRM.Api/appsettings.json`. Trocar essa credencial antes de usar outro ambiente. Infrastructure referencia Dapper 2.1.100 e MySqlConnector 3.0.0. Definir estratégia de migrações e versionamento das views, volumes, filtros e metas de desempenho antes de otimizar.
 - Fechar contratos HTTP, identificadores, associação de contatos, estados de consignação, idempotência e concorrência das transações. Os códigos e registros mockados não são definitivos.
 - Definir tokens/sessões, validade e reenvio de convites, recuperação de senha, revogação, organização/isolamento de dados para futuro SaaS e associação futura à conta Google.
+- Política inicial de login: JWT de 8 horas sem refresh automático; `session_version` checado no banco em cada requisição protegida e incrementado no logout, troca de senha e mudança de permissões. Chave JWT fica fora do repositório. Rever a política de refresh quando o frontend for integrado.
+- O serviço de e-mail escolhido é SMTP da Hostinger, remetente `contato@desbravando3dcrm.com.br`, host `smtp.hostinger.com`, porta 465 com SSL. O código de convites e recuperação usa MailKit e tokens de uso único; ver `Desbravando3dCRM.Api/docs/authentication.md`. A senha da caixa fica em `Smtp__Password` e a URL pública do frontend em `AuthLinks__FrontendBaseUrl`; ambas precisam ser configuradas antes de enviar e-mails reais.
 - Definir correções e estornos após confirmação, entrega, venda ou pagamento; consumo previsto versus real, desperdícios, insumos de novas tentativas e devoluções ao estoque; compras ainda não pagas e contas a pagar.
 - Definir o formato completo de eventos de auditoria e a abrangência da busca em Log. Não tratar as views como fonte primária para eventos ou movimentações financeiras.
 
