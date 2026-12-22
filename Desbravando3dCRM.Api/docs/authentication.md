@@ -8,6 +8,8 @@
 
 ## Preparar o banco e o primeiro administrador
 
+A partir da migration `003_company_history.sql`, cada usuário pertence a uma empresa. Antes de migrar, confira se todos os usuários legados pertencem à mesma empresa. Leia [Histórico por empresa](history.md) para as condições da migração e o contrato da modal. A validação de cada sessão carrega a empresa do banco. A gestão de usuários se restringe a esse vínculo e os convites herdam a empresa do administrador. O e-mail permanece único na base.
+
 1. Aplicar as migrations versionadas com `dotnet run --project .\Desbravando3dCRM.Api\Desbravando3dCRM.Api.csproj -- --migrate`, a partir da pasta da solução. O comando aplica os arquivos de `database/` em ordem, registra nome e hash em `crm_schema_migrations` e pode ser repetido sem reaplicar versões já registradas. Execute esse comando antes do bootstrap do administrador. Em um banco que já recebeu scripts manualmente, não rode o comando sem conferir o esquema: as versões ainda não estarão registradas.
 2. Definir as configurações `BootstrapAdmin:Name`, `BootstrapAdmin:Email` e `BootstrapAdmin:Password` no ambiente da execução. A senha inicial deve ter ao menos 12 caracteres. Não colocar esses valores no código nem em arquivos versionados.
 3. Na pasta da solução, executar `dotnet run --project .\Desbravando3dCRM.Api\Desbravando3dCRM.Api.csproj -- --bootstrap-admin`. O comando cria o administrador apenas quando a tabela de usuários está vazia; não inicia o servidor HTTP.

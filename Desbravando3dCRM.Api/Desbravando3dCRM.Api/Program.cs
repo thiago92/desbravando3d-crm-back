@@ -4,6 +4,7 @@ using Desbravando3dCRM.Api.Auth;
 using Desbravando3dCRM.Application.Auth;
 using Desbravando3dCRM.Application.Services;
 using Desbravando3dCRM.Domain.Authorization;
+using Desbravando3dCRM.Domain.History;
 using Desbravando3dCRM.Domain.Interfaces;
 using Desbravando3dCRM.Infrastructure.Data;
 using Desbravando3dCRM.Infrastructure.Email;
@@ -28,6 +29,9 @@ builder.Services.AddSingleton(_ => new MariaDbConnectionFactory(
     ?? throw new InvalidOperationException("ConnectionStrings:DefaultConnection não configurada.")));
 builder.Services.AddSingleton<SqlMigrationRunner>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<CurrentUser>();
+builder.Services.AddScoped<IHistoryRepository, HistoryRepository>();
+builder.Services.AddScoped<HistoryService>();
 builder.Services.AddSingleton<IPasswordHasher, IdentityPasswordHasher>();
 builder.Services.AddScoped<AdminBootstrapService>();
 builder.Services.AddScoped<AuthService>();
@@ -83,8 +87,13 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 
                 var users = context.HttpContext.RequestServices.GetRequiredService<IUserRepository>();
                 var user = await users.GetByIdAsync(id, context.HttpContext.RequestAborted);
-                if (user is null || !user.IsActive || user.SessionVersion != sessionVersion)
+                if (user is null || !user.IsActive || user.CompanyId == Guid.Empty || user.SessionVersion != sessionVersion)
+                {
                     context.Fail("Sessão revogada.");
+                    return;
+                }
+
+                context.HttpContext.RequestServices.GetRequiredService<CurrentUser>().Value = user;
             }
         };
     });

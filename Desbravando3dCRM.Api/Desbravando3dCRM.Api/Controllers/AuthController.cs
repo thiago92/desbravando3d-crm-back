@@ -8,7 +8,7 @@ namespace Desbravando3dCRM.Api.Controllers;
 
 [ApiController]
 [Route("api/auth")]
-public sealed class AuthController(AuthService auth, AccountLinksService accountLinks,
+public sealed class AuthController(AuthService authService, AccountLinksService accountLinksService,
     ILogger<AuthController> logger) : ControllerBase
 {
     [AllowAnonymous]
@@ -17,7 +17,7 @@ public sealed class AuthController(AuthService auth, AccountLinksService account
     public async Task<ActionResult<LoginResponse>> Login([FromBody] LoginRequest request,
         CancellationToken cancellationToken)
     {
-        var result = await auth.LoginAsync(request, cancellationToken);
+        var result = await authService.LoginAsync(request, cancellationToken);
         return result is null ? Unauthorized(new { message = "Credenciais inválidas." }) : Ok(result);
     }
 
@@ -26,7 +26,7 @@ public sealed class AuthController(AuthService auth, AccountLinksService account
     {
         var id = CurrentUserId();
         if (id is null) return Unauthorized();
-        var result = await auth.GetCurrentUserAsync(id.Value, cancellationToken);
+        var result = await authService.GetCurrentUserAsync(id.Value, cancellationToken);
         return result is null ? Unauthorized() : Ok(result);
     }
 
@@ -35,7 +35,7 @@ public sealed class AuthController(AuthService auth, AccountLinksService account
     {
         var id = CurrentUserId();
         if (id is null) return Unauthorized();
-        await auth.LogoutAllSessionsAsync(id.Value, cancellationToken);
+        await authService.LogoutAllSessionsAsync(id.Value, cancellationToken);
         return NoContent();
     }
 
@@ -45,12 +45,12 @@ public sealed class AuthController(AuthService auth, AccountLinksService account
     public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequest request,
         CancellationToken cancellationToken)
     {
-        if (!accountLinks.IsConfigured)
+        if (!accountLinksService.IsConfigured)
             return StatusCode(StatusCodes.Status503ServiceUnavailable);
 
         try
         {
-            await accountLinks.RequestPasswordResetAsync(request.Email, cancellationToken);
+            await accountLinksService.RequestPasswordResetAsync(request.Email, cancellationToken);
         }
         catch (EmailDeliveryException ex)
         {
@@ -66,7 +66,7 @@ public sealed class AuthController(AuthService auth, AccountLinksService account
     public async Task<IActionResult> ResetPassword([FromBody] SetPasswordRequest request,
         CancellationToken cancellationToken)
     {
-        var changed = await accountLinks.SetPasswordAsync(request, cancellationToken);
+        var changed = await accountLinksService.SetPasswordAsync(request, cancellationToken);
         return changed ? Ok(new { message = "Senha definida com sucesso." })
             : BadRequest(new { message = "Link inválido ou expirado, ou senha com menos de 12 caracteres." });
     }

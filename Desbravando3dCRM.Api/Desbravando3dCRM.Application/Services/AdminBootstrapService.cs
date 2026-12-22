@@ -16,7 +16,7 @@ public sealed class AdminBootstrapService(IUserRepository users, IPasswordHasher
 
         var admin = User.CreateAdmin(name, email, DateTime.UtcNow);
         admin.SetPasswordHash(passwords.Hash(admin, password), DateTime.UtcNow);
-        await users.AddAsync(admin, cancellationToken);
+        await users.AddAsync(admin, admin, cancellationToken);
         return true;
     }
 }

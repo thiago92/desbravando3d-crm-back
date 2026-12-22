@@ -33,6 +33,6 @@ public sealed class AuthService(IUserRepository users, IPasswordHasher passwords
         var user = await users.GetByIdAsync(id, cancellationToken)
             ?? throw new InvalidOperationException("Usuário não encontrado.");
         user.InvalidateSessions(DateTime.UtcNow);
-        await users.UpdateAsync(user, cancellationToken);
+        await users.InvalidateSessionsAsync(user, cancellationToken);
     }
 }

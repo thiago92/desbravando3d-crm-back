@@ -6,6 +6,7 @@ public sealed class User : Entity<Guid>
 {
     private User() { }
 
+    public Guid CompanyId { get; private set; }
     public string Name { get; private set; } = string.Empty;
     public string Email { get; private set; } = string.Empty;
     public string? PasswordHash { get; private set; }
@@ -20,20 +21,21 @@ public sealed class User : Entity<Guid>
         IsAdmin ? PermissionCatalog.All.Order(StringComparer.Ordinal).ToArray() : Permissions;
 
     public static User CreateAdmin(string name, string email, DateTime nowUtc)
-        => Create(name, email, [], true, nowUtc);
+        => Create(Guid.NewGuid(), name, email, [], true, nowUtc);
 
-    public static User Invite(string name, string email, IEnumerable<string> permissions, DateTime nowUtc)
-        => Create(name, email, permissions, false, nowUtc);
+    public static User Invite(Guid companyId, string name, string email, IEnumerable<string> permissions, DateTime nowUtc)
+        => Create(companyId, name, email, permissions, false, nowUtc);
 
-    public static User InviteAdmin(string name, string email, DateTime nowUtc)
-        => Create(name, email, [], true, nowUtc);
+    public static User InviteAdmin(Guid companyId, string name, string email, DateTime nowUtc)
+        => Create(companyId, name, email, [], true, nowUtc);
 
-    public static User Restore(Guid id, string name, string email, string? passwordHash,
+    public static User Restore(Guid id, Guid companyId, string name, string email, string? passwordHash,
         bool isAdmin, bool isActive, int sessionVersion, DateTime createdAtUtc,
         DateTime updatedAtUtc, IEnumerable<string> permissions)
         => new()
         {
             Id = id,
+            CompanyId = companyId,
             Name = name,
             Email = email,
             PasswordHash = passwordHash,
@@ -73,10 +75,11 @@ public sealed class User : Entity<Guid>
         UpdatedAtUtc = nowUtc;
     }
 
-    private static User Create(string name, string email, IEnumerable<string> permissions,
+    private static User Create(Guid companyId, string name, string email, IEnumerable<string> permissions,
         bool isAdmin, DateTime nowUtc) => new()
     {
         Id = Guid.NewGuid(),
+        CompanyId = companyId != Guid.Empty ? companyId : throw new ArgumentException("Empresa obrigatória."),
         Name = ValidateName(name),
         Email = NormalizeEmail(email),
         IsAdmin = isAdmin,

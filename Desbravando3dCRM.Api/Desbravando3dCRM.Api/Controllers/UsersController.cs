@@ -1,3 +1,4 @@
+using Desbravando3dCRM.Api.Auth;
 using Desbravando3dCRM.Application.Auth;
 using Desbravando3dCRM.Application.Services;
 using Desbravando3dCRM.Application.Users;
@@ -10,11 +11,11 @@ namespace Desbravando3dCRM.Api.Controllers;
 [Route("api/users")]
 [Authorize(Policy = "users:manage")]
 public sealed class UsersController(UsersService users, AccountLinksService accountLinks,
-    ILogger<UsersController> logger) : ControllerBase
+    CurrentUser currentUser, ILogger<UsersController> logger) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<UserResponse>>> List(CancellationToken cancellationToken)
-        => Ok(await users.ListAsync(cancellationToken));
+        => Ok(await users.ListAsync(currentUser.Value.CompanyId, cancellationToken));
 
     [HttpPost]
     public async Task<ActionResult<UserResponse>> Invite([FromBody] InviteUserRequest request,
@@ -25,7 +26,7 @@ public sealed class UsersController(UsersService users, AccountLinksService acco
 
         try
         {
-            var user = await accountLinks.InviteAsync(request, cancellationToken);
+            var user = await accountLinks.InviteAsync(currentUser.Value, request, cancellationToken);
             return Created($"/api/users/{user.Id}", user);
         }
         catch (EmailDeliveryException ex)
@@ -48,7 +49,7 @@ public sealed class UsersController(UsersService users, AccountLinksService acco
 
         try
         {
-            var sent = await accountLinks.ResendInviteAsync(id, cancellationToken);
+            var sent = await accountLinks.ResendInviteAsync(currentUser.Value.CompanyId, id, cancellationToken);
             return sent ? NoContent() : NotFound();
         }
         catch (EmailDeliveryException ex)
@@ -64,7 +65,7 @@ public sealed class UsersController(UsersService users, AccountLinksService acco
     {
         try
         {
-            var result = await users.UpdateAsync(id, request, cancellationToken);
+            var result = await users.UpdateAsync(currentUser.Value, id, request, cancellationToken);
             return result is null ? NotFound() : Ok(result);
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)

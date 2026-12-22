@@ -11,28 +11,28 @@ public sealed class AccountLinksService(IUserRepository users, IAccountTokenRepo
 {
     public bool IsConfigured => email.IsConfigured && links.IsConfigured;
 
-    public async Task<UserResponse> InviteAsync(InviteUserRequest request,
+    public async Task<UserResponse> InviteAsync(User actor, InviteUserRequest request,
         CancellationToken cancellationToken = default)
     {
         RequireConfigured();
         ArgumentNullException.ThrowIfNull(request);
         var now = DateTime.UtcNow;
         var user = request.IsAdmin
-            ? User.InviteAdmin(request.Name, request.Email, now)
-            : User.Invite(request.Name, request.Email, request.Permissions, now);
+            ? User.InviteAdmin(actor.CompanyId, request.Name, request.Email, now)
+            : User.Invite(actor.CompanyId, request.Name, request.Email, request.Permissions, now);
 
         if (await users.GetByEmailAsync(user.Email, cancellationToken) is not null)
             throw new ArgumentException("Este e-mail já está cadastrado.", nameof(request));
 
-        await users.AddAsync(user, cancellationToken);
+        await users.AddAsync(user, actor, cancellationToken);
         await SendActionLinkAsync(user, AccountTokenPurpose.Invite, cancellationToken);
         return UserResponse.From(user);
     }
 
-    public async Task<bool> ResendInviteAsync(Guid userId, CancellationToken cancellationToken = default)
+    public async Task<bool> ResendInviteAsync(Guid companyId, Guid userId, CancellationToken cancellationToken = default)
     {
         RequireConfigured();
-        var user = await users.GetByIdAsync(userId, cancellationToken);
+        var user = await users.GetCompanyUserAsync(companyId, userId, cancellationToken);
         if (user is null || !user.IsActive || user.PasswordHash is not null)
             return false;
 

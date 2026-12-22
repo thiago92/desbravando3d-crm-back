@@ -3,4 +3,5 @@
   <Project Path="Desbravando3dCRM.Application/Desbravando3dCRM.Application.csproj" />
   <Project Path="Desbravando3dCRM.Domain/Desbravando3dCRM.Domain.csproj" />
   <Project Path="Desbravando3dCRM.Infrastructure/Desbravando3dCRM.Infrastructure.csproj" />
+  <Project Path="Desbravando3dCRM.Tests/Desbravando3dCRM.Tests.csproj" />
 </Solution>
