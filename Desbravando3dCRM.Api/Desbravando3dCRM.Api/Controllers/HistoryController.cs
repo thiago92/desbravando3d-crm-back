@@ -9,7 +9,7 @@ namespace Desbravando3dCRM.Api.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/history")]
-public sealed class HistoryController(HistoryService history, CurrentUser currentUser) : ControllerBase
+public sealed class HistoryController(HistoryService historyService, CurrentUser currentUser) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<HistoryPage>> List([FromQuery] string area, CancellationToken cancellationToken,
@@ -22,7 +22,7 @@ public sealed class HistoryController(HistoryService history, CurrentUser curren
 
         try
         {
-            return Ok(await history.ListAsync(currentUser.Value, area, type, id, page, pageSize, cancellationToken));
+            return Ok(await historyService.ListAsync(currentUser.Value, area, type, id, page, pageSize, cancellationToken));
         }
         catch (UnauthorizedAccessException)
         {

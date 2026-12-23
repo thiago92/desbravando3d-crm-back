@@ -3,7 +3,7 @@ using Desbravando3dCRM.Domain.History;
 
 namespace Desbravando3dCRM.Application.Services;
 
-public sealed class HistoryService(IHistoryRepository history)
+public sealed class HistoryService(IHistoryRepository historyRepository)
 {
     public Task<HistoryPage> ListAsync(User viewer, string area, string? type, string? id,
         int page, int pageSize, CancellationToken cancellationToken = default)
@@ -25,7 +25,7 @@ public sealed class HistoryService(IHistoryRepository history)
             reference = new(type, id);
         }
 
-        return history.ListAsync(viewer.CompanyId, area, reference, (long)(page - 1) * pageSize,
+        return historyRepository.ListAsync(viewer.CompanyId, area, reference, (long)(page - 1) * pageSize,
             pageSize, cancellationToken);
     }
 }

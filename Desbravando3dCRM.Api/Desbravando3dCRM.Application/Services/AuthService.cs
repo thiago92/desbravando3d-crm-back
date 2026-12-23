@@ -3,7 +3,7 @@ using Desbravando3dCRM.Domain.Interfaces;
 
 namespace Desbravando3dCRM.Application.Services;
 
-public sealed class AuthService(IUserRepository users, IPasswordHasher passwords,
+public sealed class AuthService(IUserRepository userRepository, IPasswordHasher passwords,
     IAccessTokenIssuer tokens)
 {
     public async Task<LoginResponse?> LoginAsync(LoginRequest request,
@@ -13,7 +13,7 @@ public sealed class AuthService(IUserRepository users, IPasswordHasher passwords
             string.IsNullOrEmpty(request.Password))
             return null;
 
-        var user = await users.GetByEmailAsync(request.Email.Trim().ToLowerInvariant(), cancellationToken);
+        var user = await userRepository.GetByEmailAsync(request.Email.Trim().ToLowerInvariant(), cancellationToken);
         if (user is null || !user.IsActive || !passwords.Verify(user, request.Password))
             return null;
 
@@ -24,15 +24,15 @@ public sealed class AuthService(IUserRepository users, IPasswordHasher passwords
     public async Task<UserResponse?> GetCurrentUserAsync(Guid id,
         CancellationToken cancellationToken = default)
     {
-        var user = await users.GetByIdAsync(id, cancellationToken);
+        var user = await userRepository.GetByIdAsync(id, cancellationToken);
         return user is { IsActive: true } ? UserResponse.From(user) : null;
     }
 
     public async Task LogoutAllSessionsAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        var user = await users.GetByIdAsync(id, cancellationToken)
+        var user = await userRepository.GetByIdAsync(id, cancellationToken)
             ?? throw new InvalidOperationException("Usuário não encontrado.");
         user.InvalidateSessions(DateTime.UtcNow);
-        await users.InvalidateSessionsAsync(user, cancellationToken);
+        await userRepository.InvalidateSessionsAsync(user, cancellationToken);
     }
 }

@@ -7,7 +7,7 @@ using Desbravando3dCRM.Infrastructure.Data;
 namespace Desbravando3dCRM.Infrastructure.Repositories;
 
 public sealed class AccountTokenRepository(
-    MariaDbConnectionFactory connectionFactory, IUserRepository users)
+    MariaDbConnectionFactory connectionFactory, IUserRepository userRepository)
     : DapperRepository(connectionFactory), IAccountTokenRepository
 {
     public async Task CreateAsync(Guid userId, int sessionVersion, string purpose, string tokenHash,
@@ -50,7 +50,7 @@ public sealed class AccountTokenRepository(
             """, new { TokenHash = tokenHash, Purpose = purpose, NowUtc = nowUtc },
             cancellationToken: cancellationToken));
         return Guid.TryParse(id, out var userId)
-            ? await users.GetByIdAsync(userId, cancellationToken)
+            ? await userRepository.GetByIdAsync(userId, cancellationToken)
             : null;
     }
 

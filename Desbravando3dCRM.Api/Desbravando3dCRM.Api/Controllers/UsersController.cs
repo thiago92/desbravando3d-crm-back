@@ -10,23 +10,23 @@ namespace Desbravando3dCRM.Api.Controllers;
 [ApiController]
 [Route("api/users")]
 [Authorize(Policy = "users:manage")]
-public sealed class UsersController(UsersService users, AccountLinksService accountLinks,
+public sealed class UsersController(UsersService usersService, AccountLinksService accountLinksService,
     CurrentUser currentUser, ILogger<UsersController> logger) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<UserResponse>>> List(CancellationToken cancellationToken)
-        => Ok(await users.ListAsync(currentUser.Value.CompanyId, cancellationToken));
+        => Ok(await usersService.ListAsync(currentUser.Value.CompanyId, cancellationToken));
 
     [HttpPost]
     public async Task<ActionResult<UserResponse>> Invite([FromBody] InviteUserRequest request,
         CancellationToken cancellationToken)
     {
-        if (!accountLinks.IsConfigured)
+        if (!accountLinksService.IsConfigured)
             return StatusCode(StatusCodes.Status503ServiceUnavailable);
 
         try
         {
-            var user = await accountLinks.InviteAsync(currentUser.Value, request, cancellationToken);
+            var user = await accountLinksService.InviteAsync(currentUser.Value, request, cancellationToken);
             return Created($"/api/users/{user.Id}", user);
         }
         catch (EmailDeliveryException ex)
@@ -44,12 +44,12 @@ public sealed class UsersController(UsersService users, AccountLinksService acco
     [HttpPost("{id:guid}/resend-invite")]
     public async Task<IActionResult> ResendInvite(Guid id, CancellationToken cancellationToken)
     {
-        if (!accountLinks.IsConfigured)
+        if (!accountLinksService.IsConfigured)
             return StatusCode(StatusCodes.Status503ServiceUnavailable);
 
         try
         {
-            var sent = await accountLinks.ResendInviteAsync(currentUser.Value.CompanyId, id, cancellationToken);
+            var sent = await accountLinksService.ResendInviteAsync(currentUser.Value.CompanyId, id, cancellationToken);
             return sent ? NoContent() : NotFound();
         }
         catch (EmailDeliveryException ex)
@@ -65,7 +65,7 @@ public sealed class UsersController(UsersService users, AccountLinksService acco
     {
         try
         {
-            var result = await users.UpdateAsync(currentUser.Value, id, request, cancellationToken);
+            var result = await usersService.UpdateAsync(currentUser.Value, id, request, cancellationToken);
             return result is null ? NotFound() : Ok(result);
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)

@@ -6,7 +6,7 @@ using Desbravando3dCRM.Domain.Interfaces;
 
 namespace Desbravando3dCRM.Application.Services;
 
-public sealed class AccountLinksService(IUserRepository users, IAccountTokenRepository accountTokens,
+public sealed class AccountLinksService(IUserRepository userRepository, IAccountTokenRepository accountTokenRepository,
     IPasswordHasher passwords, IAccountEmailSender email, IAccountLinkBuilder links)
 {
     public bool IsConfigured => email.IsConfigured && links.IsConfigured;
@@ -21,10 +21,10 @@ public sealed class AccountLinksService(IUserRepository users, IAccountTokenRepo
             ? User.InviteAdmin(actor.CompanyId, request.Name, request.Email, now)
             : User.Invite(actor.CompanyId, request.Name, request.Email, request.Permissions, now);
 
-        if (await users.GetByEmailAsync(user.Email, cancellationToken) is not null)
+        if (await userRepository.GetByEmailAsync(user.Email, cancellationToken) is not null)
             throw new ArgumentException("Este e-mail já está cadastrado.", nameof(request));
 
-        await users.AddAsync(user, actor, cancellationToken);
+        await userRepository.AddAsync(user, actor, cancellationToken);
         await SendActionLinkAsync(user, AccountTokenPurpose.Invite, cancellationToken);
         return UserResponse.From(user);
     }
@@ -32,7 +32,7 @@ public sealed class AccountLinksService(IUserRepository users, IAccountTokenRepo
     public async Task<bool> ResendInviteAsync(Guid companyId, Guid userId, CancellationToken cancellationToken = default)
     {
         RequireConfigured();
-        var user = await users.GetCompanyUserAsync(companyId, userId, cancellationToken);
+        var user = await userRepository.GetCompanyUserAsync(companyId, userId, cancellationToken);
         if (user is null || !user.IsActive || user.PasswordHash is not null)
             return false;
 
@@ -45,7 +45,7 @@ public sealed class AccountLinksService(IUserRepository users, IAccountTokenRepo
     {
         RequireConfigured();
         if (string.IsNullOrWhiteSpace(emailAddress)) return;
-        var user = await users.GetByEmailAsync(emailAddress.Trim().ToLowerInvariant(), cancellationToken);
+        var user = await userRepository.GetByEmailAsync(emailAddress.Trim().ToLowerInvariant(), cancellationToken);
         if (user is null || !user.IsActive || user.PasswordHash is null) return;
         await SendActionLinkAsync(user, AccountTokenPurpose.Reset, cancellationToken);
     }
@@ -62,11 +62,11 @@ public sealed class AccountLinksService(IUserRepository users, IAccountTokenRepo
         var now = DateTime.UtcNow;
         foreach (var purpose in new[] { AccountTokenPurpose.Invite, AccountTokenPurpose.Reset })
         {
-            var user = await accountTokens.FindUserAsync(purpose, tokenHash, now, cancellationToken);
+            var user = await accountTokenRepository.FindUserAsync(purpose, tokenHash, now, cancellationToken);
             if (user is null || !user.IsActive) continue;
 
             user.SetPasswordHash(passwords.Hash(user, request.Password), now);
-            return await accountTokens.ConsumeAndSetPasswordAsync(
+            return await accountTokenRepository.ConsumeAndSetPasswordAsync(
                 purpose, tokenHash, user, now, cancellationToken);
         }
 
@@ -79,7 +79,7 @@ public sealed class AccountLinksService(IUserRepository users, IAccountTokenRepo
             .TrimEnd('=').Replace('+', '-').Replace('/', '_');
         var hash = HashToken(rawToken);
         var expires = DateTime.UtcNow.AddHours(purpose == AccountTokenPurpose.Invite ? 24 : 1);
-        await accountTokens.CreateAsync(user.Id, user.SessionVersion, purpose, hash, expires, cancellationToken);
+        await accountTokenRepository.CreateAsync(user.Id, user.SessionVersion, purpose, hash, expires, cancellationToken);
 
         var url = links.BuildPasswordLink(rawToken);
         var isInvite = purpose == AccountTokenPurpose.Invite;
